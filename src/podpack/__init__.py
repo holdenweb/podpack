@@ -167,7 +167,17 @@ def create_app(
     # After the site's `init`, which is where a site configures flask-security
     # -- its message strings, its templates, whether registration is open --
     # and where it names a mail_util_cls if it sends its own mail.
-    auth.install(app, mail_util_cls=app.config.get("PODPACK_MAIL_UTIL_CLS"))
+    auth.install(
+        app,
+        mail_util_cls=app.config.get("PODPACK_MAIL_UTIL_CLS"),
+        # Named by the site in its own `init`, which has just run. The class
+        # is named here and resolved by flask-security now, but anything it
+        # needs at *validation* time -- a CAPTCHA's guard, say -- is looked up
+        # per request, so a field may depend on an app that installs after
+        # this line. See ADR-0043.
+        register_form=app.config.get("PODPACK_REGISTER_FORM"),
+        forgot_password_form=app.config.get("PODPACK_FORGOT_PASSWORD_FORM"),
+    )
 
     install_apps(app, installed_apps(host_config))
     # After the apps, because what carries login's mail is installed as one

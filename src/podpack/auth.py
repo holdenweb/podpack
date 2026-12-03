@@ -145,22 +145,56 @@ def operator_required(view: Callable[_P, _R]) -> Callable[_P, _R]:
     return wrapper
 
 
-def install(app: Flask, mail_util_cls: type | None = None) -> None:
+def install(
+    app: Flask,
+    mail_util_cls: type | None = None,
+    register_form: type | None = None,
+    forgot_password_form: type | None = None,
+) -> None:
     """Attach login to a site.
 
-    `mail_util_cls` is passed through because a site that sends its own mail
-    will want to say what happens when the mail does not go -- flask-security
-    catches nothing its backend raises, so the default turns a dead SMTP
-    credential into a 500 on the password-reset form. It goes to the
-    constructor rather than to `init_app`, which flask-security deprecated in
-    5.6.1 and warns about.
+    Each of the three is something flask-security takes as a **constructor
+    argument** rather than as a config key, which is the whole reason they
+    pass through here: podpack builds the `Security` instance, so a site that
+    wants to influence it has no other way in. They go to the constructor
+    rather than to `init_app`, which flask-security deprecated in 5.6.1 and
+    warns about.
+
+    `mail_util_cls` is there because a site that sends its own mail will want
+    to say what happens when the mail does not go -- flask-security catches
+    nothing its backend raises, so the default turns a dead SMTP credential
+    into a 500 on the password-reset form.
+
+    `register_form` and `forgot_password_form` are there because `/register`
+    and `/reset` are the two unauthenticated forms every podpack site exposes,
+    and they are what bot traffic finds. Adding a field to them -- a CAPTCHA,
+    an extra condition, a honeypot -- is the site's business and not the
+    framework's: podpack has no opinion on what belongs on them, only on the
+    fact that nothing else can reach them. ADR-0043 has the argument.
+
+    Two parameters and not four. Since flask-security 5.9 `register_form`
+    defaults to `RegisterFormV2` and `confirm_register_form` to `None`, so one
+    subclass covers registration whether confirmation is on or off; and
+    `login_form` is deliberately absent, because a form that already costs an
+    attacker a known password is not where this kind of field earns its place.
 
     A `Security` per app rather than one unbound instance reused: several
     sites are built in one interpreter by every test suite and by no
     deployment, and flask-security keeps its state in `app.extensions`
     anyway, so per-app is both simpler and the safer of the two.
     """
-    extra = {} if mail_util_cls is None else {"mail_util_cls": mail_util_cls}
+    # Built by omission rather than by passing None, because flask-security's
+    # defaults are real classes: `register_form=None` would not mean "use
+    # yours", it would mean no form at all.
+    extra: dict[str, Any] = {
+        name: value
+        for name, value in (
+            ("mail_util_cls", mail_util_cls),
+            ("register_form", register_form),
+            ("forgot_password_form", forgot_password_form),
+        )
+        if value is not None
+    }
     Security(app=app, datastore=user_datastore, **extra)  # type: ignore[arg-type]
     _add_confirm_command(app)
 
