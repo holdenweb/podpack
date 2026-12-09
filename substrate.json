@@ -140,7 +140,7 @@
     },
     "scripts/configure-host.py": {
       "class": "verbatim",
-      "sha256": "910c59b89eb51324185881c8b83d1f9a946e585f438b35450427ee7388e6096d"
+      "sha256": "66095d7904effe0edd63071bc61991311958257260e1290673dcd6a40f971bd2"
     },
     "scripts/dev.sh": {
       "class": "rendered",
@@ -156,7 +156,7 @@
     },
     "scripts/up.sh": {
       "class": "verbatim",
-      "sha256": "3dc9e34ca1819c3c226178d7fbbf84534dd3f4220590a8b55a3a0d2820d164f0"
+      "sha256": "0052eddde64aa92d443ac35ce895e44d5639b40f51a081c9b8d14c54bbfe8097"
     },
     "scripts/verify-backup.sh": {
       "class": "verbatim",
@@ -176,6 +176,6 @@
     "site_package": "podpack",
     "web_port": "8458"
   },
-  "podpack_version": "0.10.1+dev",
+  "podpack_version": "0.13.0",
   "substrate_schema": 1
 }
