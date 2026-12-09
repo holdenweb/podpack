@@ -1366,6 +1366,7 @@ After cloning onto a host, one command replaces every manual edit:
 
 ```bash
 python3 scripts/configure-host.py --port 8461
+python3 scripts/configure-host.py --check
 ```
 
 It writes `.env` and `secrets.env` at mode 0600, keeping every comment from

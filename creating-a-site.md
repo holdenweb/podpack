@@ -386,14 +386,22 @@ port somebody else allocated — has one more command and one more setting.
 ```bash
 git clone <this repo> && cd mysite
 python3 scripts/configure-host.py --port <the port the host allocated>
+python3 scripts/configure-host.py --check
 ```
 
 `configure-host.py` writes `.env` and `secrets.env` at 0600, generating fresh
 secrets, detecting SELinux from `/sys/fs/selinux/enforce` and setting the mount
 relabelling accordingly, and checking the prerequisites — the Compose v2
-provider, `podman.socket`, lingering. It **refuses to overwrite** either file,
-and `--check` inspects without writing anything, which is the one to reach for
-on a host somebody else set up.
+provider, `podman.socket`, lingering. It **refuses to overwrite** either file.
+
+`--check` is the second command above rather than a footnote to the first: it
+writes nothing, costs a second, and reports the three things that otherwise
+surface much later — a value still at the example's, a `SITE_NAME` compose
+would quietly rename (it strips what it cannot use instead of refusing it,
+[ADR-0037](adrs/0037-a-deployment-is-named-separately-from-its-site.md)), and a
+host that cannot run containers yet. It is also the one to reach for on a host
+somebody else set up, where nothing else says what state the configuration is
+in.
 
 Nothing further is needed for the proxy, and that is worth saying because it
 used to be. Setting `PODPACK_ENVIRONMENT` to anything but `local` — which

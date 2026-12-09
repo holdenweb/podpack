@@ -26,22 +26,27 @@ def parse(path: Path) -> dict[str, str]:
     return values
 
 
-@pytest.fixture
-def site(tmp_path: Path) -> Path:
+def make_site(root: Path) -> Path:
     # Named as a site has them: the substrate stores sources un-dotted and
     # installs them dotted, and the script reads what a site actually has.
+    root.mkdir(parents=True, exist_ok=True)
     for source, installed in (("env.example", ".env.example"),
                               ("secrets.env.example", "secrets.env.example")):
-        (tmp_path / installed).write_text((DATA_ROOT / source).read_text())
+        (root / installed).write_text((DATA_ROOT / source).read_text())
     # Copied in rather than run from the substrate tree: the script finds the
     # site from its own location, exactly as up.sh and prepare-host-dirs.sh do,
     # so running it from anywhere else configures the wrong directory. Testing
     # it where it will actually live is also the more faithful test.
-    (tmp_path / "scripts").mkdir()
-    installed_script = tmp_path / "scripts" / "configure-host.py"
+    (root / "scripts").mkdir()
+    installed_script = root / "scripts" / "configure-host.py"
     installed_script.write_text(SCRIPT.read_text())
     installed_script.chmod(0o755)
-    return tmp_path
+    return root
+
+
+@pytest.fixture
+def site(tmp_path: Path) -> Path:
+    return make_site(tmp_path)
 
 
 def configure(site: Path, *args: str) -> subprocess.CompletedProcess[str]:
@@ -107,6 +112,61 @@ def test_every_run_generates_different_secrets(site: Path, tmp_path: Path) -> No
     two = parse(second / "secrets.env")
     assert one["SECURITY_PASSWORD_SALT"] != two["SECURITY_PASSWORD_SALT"]
     assert one["SECRET_KEY"] != two["SECRET_KEY"]
+
+
+def test_it_refuses_a_name_compose_would_silently_replace(site: Path) -> None:
+    """compose does not refuse such a name. It uses a different one, quietly.
+
+    Measured through podman's provider: `name: ${SITE_NAME}` turns
+    `holdenweb.com` into the project `holdenwebcom`, and `Holdenweb.COM`,
+    `my site` and `_leading` into `holdenwebcom`, `mysite` and `leading` --
+    while COMPOSE_PROJECT_NAME refuses every one of them. So the stack can run
+    under a name that appears in none of the site's own files, which is how
+    `podman compose exec` comes to report a container missing that is plainly
+    there (ADR-0037).
+    """
+    result = configure(site, "--port", "8461", "--site-name", "holdenweb.com")
+    assert result.returncode == 1
+    assert "holdenwebcom" in result.stderr                 # what compose would use
+    assert "--site-name holdenweb-com" in result.stderr    # and what to pass instead
+    # Before anything is written: the refusal is cheap only if it is early.
+    assert not (site / ".env").exists()
+    assert not (site / "secrets.env").exists()
+
+
+def test_the_name_it_derives_is_checked_like_one_that_was_passed(tmp_path: Path) -> None:
+    """--site-name defaults to the directory, and a dot there is unremarkable.
+
+    The path that matters: nobody passes the value, so nobody reads it.
+    """
+    site = make_site(tmp_path / "holdenweb.com")
+    result = configure(site, "--port", "8461")
+    assert result.returncode == 1
+    assert "holdenweb-com" in result.stderr
+    assert "this directory's name" in result.stderr        # says where it came from
+    assert not (site / ".env").exists()
+
+
+def test_check_reports_a_name_that_arrived_by_hand(configured: Path) -> None:
+    """`.env` is the file a host is expected to edit, so this is not hypothetical.
+
+    Exit status is deliberately not asserted: --check also reports the host's
+    prerequisites, which differ between a laptop and a runner. What must hold
+    is that the name is reported, in the `export` and quoted form a real
+    `.env` may use -- a grep anchored at `^SITE_NAME=` has reported a
+    variable undefined that the file plainly set.
+    """
+    env = configured / ".env"
+    env.write_text(env.read_text().replace(
+        "SITE_NAME=example-com", "export SITE_NAME='Example.COM'"))
+    reported = configure(configured, "--check").stdout
+    assert "examplecom" in reported                        # what compose would use
+    assert "example-com" in reported                       # and what keeps the intent
+
+
+def test_check_says_nothing_about_a_name_compose_keeps(configured: Path) -> None:
+    """The negative control: the complaint above is not printed unconditionally."""
+    assert "SITE_NAME" not in configure(configured, "--check").stdout
 
 
 def test_it_refuses_to_overwrite_a_configured_site(configured: Path) -> None:

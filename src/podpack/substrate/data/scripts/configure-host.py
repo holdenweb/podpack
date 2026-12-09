@@ -15,11 +15,17 @@ at least once on a real deployment:
   * a generated password containing a character that something downstream
     treats as syntax.
 
-Run it once, after cloning, on the host:
+Run it once, after cloning, on the host, and then read back what it wrote:
 
     python3 scripts/configure-host.py --port 8461
+    python3 scripts/configure-host.py --check
 
-Then `./scripts/prepare-host-dirs.sh && ./scripts/up.sh`.
+The second command writes nothing. It reports what the first one left behind --
+a value still at the example's, a SITE_NAME compose would quietly rename, a
+host that cannot run containers yet. It costs a second, and it is the only
+command here that cannot change anything. Then:
+
+    ./scripts/prepare-host-dirs.sh && ./scripts/up.sh
 
 It refuses to overwrite an existing `.env` or `secrets.env`, because those
 carry the identity of a running site: the salt that every stored password is
@@ -47,6 +53,50 @@ HERE = Path(__file__).resolve().parent.parent
 # rather than a coincidence. A password left at a lab value fails to
 # authenticate; a bind address left at 127.0.0.1 is simply correct.
 CREDENTIAL = re.compile(r"(PASSWORD|SECRET|SALT|TOKEN|_KEY|URI)", re.I)
+
+# What compose will keep as a project name. It does not refuse the rest --
+# it fixes them, and says nothing. Measured through podman's provider:
+# `holdenweb.com` and `Holdenweb.COM` both run as `holdenwebcom`, `my site`
+# as `mysite`, `_leading` as `leading`. COMPOSE_PROJECT_NAME refuses all
+# four, which is the asymmetry ADR-0037 records; `name: ${SITE_NAME}` is the
+# half that stays quiet. Since --site-name defaults to the checkout
+# directory, where a dot is unremarkable, accepting the default is the
+# commonest way to acquire a name the stack will not answer to.
+PROJECT_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
+
+
+def compose_would_use(name: str) -> str:
+    """The project name compose silently substitutes for `name`."""
+    return re.sub(r"^[-_]+", "", re.sub(r"[^a-z0-9_-]+", "", name.lower()))
+
+
+def nearest_conformant(name: str) -> str:
+    """A name compose keeps that still reads as the one that was meant.
+
+    Punctuation becomes a hyphen rather than vanishing, so `holdenweb.com`
+    suggests `holdenweb-com` -- which is what the deployment of that site
+    has always been called -- rather than `holdenwebcom`.
+    """
+    return re.sub(r"-+$", "",
+                  re.sub(r"^[-_]+", "",
+                         re.sub(r"[^a-z0-9_-]+", "-", name.lower())))
+
+
+def declared_value(path: Path, name: str) -> str | None:
+    """What `path` assigns to `name`, or None if it does not.
+
+    Loose about the line's shape on purpose: a grep anchored at
+    `^MAIL_PASSWORD=` once reported a variable undefined that the file set
+    as `export MAIL_PASSWORD=`, and the false negative reached a diagnosis.
+    Last assignment wins, as a shell sourcing the file would have it.
+    """
+    pattern = re.compile(rf"^\s*(?:export\s+)?{name}=(.*)$")
+    found = None
+    for line in path.read_text().splitlines():
+        match = pattern.match(line)
+        if match:
+            found = match.group(1).strip().strip("\"'")
+    return found
 
 
 # token_urlsafe yields [A-Za-z0-9_-] and nothing else, which is the point.
@@ -222,13 +272,23 @@ def check(env: Path, secrets_env: Path) -> int:
         # example's.
         print("  no credential is still at its example value")
 
+    # The refusal above only guards names this script was asked to write.
+    # `.env` is the file a host is expected to edit, so the value can also
+    # arrive by hand, long after anybody ran this.
+    site_name = declared_value(env, "SITE_NAME")
+    misnamed = bool(site_name) and not PROJECT_NAME.match(site_name or "")
+    if misnamed:
+        print(f"\n  SITE_NAME={site_name} is not a project name compose keeps:")
+        print(f"    this deployment runs as {compose_would_use(site_name or '')!r}, and compose")
+        print(f"    will not mention it. {nearest_conformant(site_name or '')!r} keeps the intent.")
+
     problems = check_prerequisites()
     if problems:
         print("\n  this host is not ready to run containers:")
         for problem in problems:
             print(f"    - {problem}")
 
-    if unedited or problems:
+    if unedited or misnamed or problems:
         print("\nsomething above needs attention.")
         return 1
     print("\nnothing to report.")
@@ -268,6 +328,24 @@ def main() -> int:
         return check(env, secrets_env)
     if args.port is None:
         parser.error("--port is required (or use --check to inspect what exists)")
+    if not PROJECT_NAME.match(args.site_name):
+        print(f"refusing a site name compose will not keep: {args.site_name}",
+              file=sys.stderr)
+        print(
+            "  compose lowercases a project name, drops everything outside\n"
+            "  [a-z0-9_-] and strips leading punctuation -- silently, where\n"
+            "  COMPOSE_PROJECT_NAME refuses the same value (ADR-0037).\n"
+            f"  This deployment would run as {compose_would_use(args.site_name)!r}, while .env, the\n"
+            "  image tag and the backup root all said otherwise -- and nothing\n"
+            "  would say so until a `podman compose exec` could not find a\n"
+            "  container that was plainly running.\n"
+            f"  Try: --site-name {nearest_conformant(args.site_name)}",
+            file=sys.stderr,
+        )
+        if args.site_name == HERE.name:
+            print(f"  ({args.site_name!r} is this directory's name, which is where\n"
+                  "  --site-name defaults from when it is not given.)", file=sys.stderr)
+        return 1
     existing = [p.name for p in (env, secrets_env) if p.exists()]
     if existing and not args.force:
         print(f"refusing to overwrite: {', '.join(existing)}", file=sys.stderr)
