@@ -176,6 +176,6 @@
     "site_package": "podpack",
     "web_port": "8458"
   },
-  "podpack_version": "0.13.1",
+  "podpack_version": "0.13.2",
   "substrate_schema": 1
 }
