@@ -65,7 +65,7 @@
     },
     "Containerfile": {
       "class": "rendered",
-      "sha256": "509b4d9e50bb50fbc03ee2627611855d7d80bf904079b18a5c0db4afe5d55c92"
+      "sha256": "e085d35ed43741c201c325884d99e4775b1836bed324aa4c322597a95c1f7443"
     },
     "README.md": {
       "class": "seeded",
@@ -176,6 +176,6 @@
     "site_package": "podpack",
     "web_port": "8458"
   },
-  "podpack_version": "0.13.0",
+  "podpack_version": "0.13.1",
   "substrate_schema": 1
 }

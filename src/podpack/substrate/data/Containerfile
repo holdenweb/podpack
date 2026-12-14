@@ -10,10 +10,22 @@
 
 FROM docker.io/library/python:3.12-slim AS builder
 
+# UV_CACHE_DIR names the directory the two `uv sync` layers below mount a build
+# cache onto. Naming it here, rather than letting uv default to $HOME/.cache/uv,
+# keeps the mount and the cache it serves in sight of each other: the default
+# moves the moment a USER appears in this stage, and the mounts would then be
+# caching an empty directory while every build re-downloaded the world --
+# working, measurably slower, and silent about why.
+#
+# UV_LINK_MODE=copy stops being housekeeping once that cache is a mount of its
+# own. uv populates a venv by hardlinking out of the cache, and a hardlink
+# cannot cross a filesystem boundary, so the default mode would warn and fall
+# back to copying for every package in the lockfile.
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy
+    UV_LINK_MODE=copy \
+    UV_CACHE_DIR=/cache/uv
 
 # uv is copied from its own pinned image rather than pip-installed, so the
 # build has one fewer network fetch to go wrong and one fewer version to drift.
@@ -38,12 +50,31 @@ WORKDIR /app
 
 # Dependencies first, in their own layer keyed on the lockfile, so that editing
 # the source does not reinstall the world on every rebuild.
+#
+# The cache mount is what makes that true of the *downloads* and not merely of
+# the layer. Any edit to pyproject.toml or uv.lock invalidates this layer, and
+# cutting a release does that without touching a single dependency: a version
+# bump is a two-line diff that re-fetches every wheel. The layer is also one
+# unit, so a connection dropping partway through discards everything already
+# downloaded and the retry begins from nothing -- which is how intermittent
+# signal turns into a build that cannot be made to finish at all. That is how
+# it failed in holdenweb.com, which carries a copy of this file, on 2026-12-08.
+#
+# A cache mount is never committed to a layer, so the venv remains the only
+# thing this stage hands on and the image is no bigger for it -- the download
+# cache stays one of the three build-only things the header counts. uv keys the
+# cache per wheel, so a dropped build's downloads survive into the retry, and a
+# version bump now costs a re-link rather than a re-download.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project --no-dev
+RUN --mount=type=cache,target=/cache/uv \
+    uv sync --frozen --no-install-project --no-dev
 
 COPY src/ ./src/
 COPY README.md ./
-RUN uv sync --frozen --no-dev
+# The same cache, named the same way, so installing the project reuses what the
+# sync above fetched instead of filling a second copy of it.
+RUN --mount=type=cache,target=/cache/uv \
+    uv sync --frozen --no-dev
 
 
 FROM docker.io/library/python:3.12-slim
