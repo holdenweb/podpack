@@ -2,13 +2,15 @@
 
 *Written 2026-08-19, at the point where podpack first installed from PyPI.*
 
-A companion to the other three documents, not a replacement for any of them.
+A companion to the other four documents, not a replacement for any of them.
 [`claude.md`](claude.md) says what the project **is** today; the
 [`adrs/`](adrs/) say **why** each choice was made and what the alternatives
-cost; [`README.md`](README.md) says **how** to use it. This file says **how it
-came to be that way**, which is the context a fresh session cannot reconstruct
-from the code — including the things that were tried and abandoned, and which
-of the current arrangements are load-bearing rather than incidental.
+cost; [`README.md`](README.md) says **how** to use it;
+[`lessons-learned.md`](lessons-learned.md) says what went **wrong**, written for
+people rather than for a session. This file says **how it came to be that way**,
+which is the context a fresh session cannot reconstruct from the code —
+including the things that were tried and abandoned, and which of the current
+arrangements are load-bearing rather than incidental.
 
 ---
 

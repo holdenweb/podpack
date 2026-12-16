@@ -44,3 +44,19 @@ pushed without that step and would have been refused at the gate. And `release`
 cannot cut a substrate-changing release at all — it bumps, commits and tags in
 one step, so the tag lands on a commit whose `substrate.json` still names the
 previous version. Neither needed discovering. Both needed reading.
+
+That is the lesson, and it is not a new one. The technical trap — that a file
+which exists three times is rendered from somewhere — was downstream of a
+plainer failure: not reading what the project already says about itself.
+[`creating-a-site.md`](creating-a-site.md) defines the substrate as *"the set of
+files a site copies rather than imports: the alembic environment, the container
+files Part 2 deploys with"*. [`README.md`](README.md) gives the release
+procedure for changing one. [`claude.md`](claude.md) §4 carries a numbered list
+of substrate traps under the heading *"Gotchas already paid for — do not
+rediscover these"*. Three documents, a test and a CI job all said so before the
+first edit was made, and the cost of reading none of them was a refused release,
+a deleted tag and a version number spent.
+
+The habit worth keeping is dull and cheap: before changing a file, read what
+the project says about that file. The documentation here is unusually good,
+which makes skipping it unusually expensive.
