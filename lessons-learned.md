@@ -14,6 +14,10 @@ a session must follow belongs there — §8 for a working preference, §4's gotc
 list for a substrate fact. This file is written for people: an account of what
 happened and why it mattered, short enough to read in one sitting.
 
+**Every entry ends with how to avoid the thing next time**, in a sentence or
+two, stated as a habit rather than as a rule for any one file. An episode
+without that is an anecdote.
+
 ---
 
 ## 2026-12-16 — Three copies of one rendered file
