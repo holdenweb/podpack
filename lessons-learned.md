@@ -9,9 +9,10 @@ preferences **are**; the [`adrs/`](adrs/) say **why** each choice was made;
 **came to be**. This file records what went **wrong**, with enough of the
 episode to recognise its shape again.
 
-Where a lesson hardens into a rule it belongs in `claude.md` — §8 for a working
-preference, §4's gotchas list for a substrate fact. This file holds the
-episode, not the rule, and should stay short enough to read in one sitting.
+`claude.md` is written mostly for Claude, and a lesson that hardens into a rule
+a session must follow belongs there — §8 for a working preference, §4's gotchas
+list for a substrate fact. This file is written for people: an account of what
+happened and why it mattered, short enough to read in one sitting.
 
 ---
 
@@ -32,8 +33,8 @@ root recording a sha256 per managed file, the packaged copy carries an
 were byte-identical but for that one line. The duplication was even raised as
 an open design question — *"whether that's worth a shared source is a design
 call"* — while standing on the answer. **Three identical files are evidence of
-one source, not of three maintainers.** Before editing a file that exists more
-than once, find what renders it.
+one source, not of three maintainers**, and what renders them is the thing to
+establish before editing any one of them.
 
 Both consequences were documented before the fact, which is the sharper half of
 the lesson. README's *"A release that changes the substrate needs one more step
