@@ -305,6 +305,23 @@ database only from `SQLALCHEMY_DATABASE_URI`.
     on the final write; and `--rm` would discard the file anyway. Code being
     read-only to the process running it is correct — applying migrations is a
     container's job, authoring them is not.
+17. **Compose does not refuse a project name it cannot use. It quietly uses a
+    different one.** `name: ${SITE_NAME}` lowercases the value, drops
+    everything outside `[a-z0-9_-]` and strips leading punctuation, saying
+    nothing: measured through podman's provider, `holdenweb.com` and
+    `Holdenweb.COM` both run as `holdenwebcom`, `my site` as `mysite`,
+    `_leading` as `leading`. `COMPOSE_PROJECT_NAME` refuses all four, and the
+    quiet half is the one podpack uses — the asymmetry
+    [ADR-0037](adrs/0037-a-deployment-is-named-separately-from-its-site.md)
+    records. The stack then answers to a name that appears in none of the
+    site's own files, which surfaces later and elsewhere: `podman compose exec`
+    reporting *"service web is not running"* about a container plainly there,
+    and `backup.sh` keying its root on what `.env` says. Since
+    `configure-host.py --site-name` defaults to the checkout directory, where a
+    dot is unremarkable, accepting the default is the commonest way in. It now
+    refuses such a name before writing anything, and `up.sh` warns when `.env`
+    carries one — warns rather than refuses, because a deployment already up
+    under the stripped name is better started than stopped.
 
 ### Still open here
 
