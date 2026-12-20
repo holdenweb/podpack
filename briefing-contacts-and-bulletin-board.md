@@ -74,7 +74,7 @@ the footer of every page the site serves
 | [README.md](README.md) | 1,558 lines. The reference: migrations, substrate, services, deployment. |
 | [claude.md](claude.md) | Where the project is up to. §4 `Gotchas already paid for` is seventeen numbered traps; do not rediscover them. |
 | [adrs/README.md](adrs/README.md) | 44 records, ADR-0001…0044. Records are immutable — supersede, never edit. |
-| [holdenweb.com/adrs/README.md](../holdenweb.com/adrs/README.md) | 34 records, HW-0001…HW-0034. A bare `ADR-nnnn` always means podpack's. **The files are named `nnnn-slug.md` but titled `HW-nnnn` inside**, so grepping for a filename `HW-0009-…` finds nothing. |
+| [holdenweb.com/adrs/README.md](../holdenweb.com/adrs/README.md) | 39 records, HW-0001…HW-0039. A bare `ADR-nnnn` always means podpack's. **The files are named `nnnn-slug.md` but titled `HW-nnnn` inside**, so grepping for a filename `HW-0009-…` finds nothing. |
 | [holdenweb.com/ops/MESSAGES.md](../holdenweb.com/ops/MESSAGES.md) | 121 real error messages with what each means and what to do. Generated — edit `messages.json`, never the views. |
 
 `tests/fixture_app/` is a complete canonical app in miniature, and
