@@ -735,7 +735,7 @@ wheels = [
 
 [[package]]
 name = "podpack"
-version = "0.13.3"
+version = "0.13.3+dev"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
